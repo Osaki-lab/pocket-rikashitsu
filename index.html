@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ポケット理科室くん</title>
+<meta name="description" content="スマホのセンサーが実験器具に。ふりこ・斜面の角度・音・光・反応時間を、変える／同じにする／測るを決めて測れる理科の実験アプリ。">
+<meta name="theme-color" content="#1f3a5f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1522);--ink:light-dark(#152233,#e6edf6);--sub:light-dark(#4a5a6e,#a5b4c6);--main:light-dark(#1f3a5f,#8fb6e8);--soft:light-dark(#eaf1f9,#122036);--acc:light-dark(#d9602a,#ff9a6a);--ok:light-dark(#1d7a4c,#6fd6a0);--card:light-dark(#ffffff,#0f1b2c);--line:light-dark(#cfdbea,#243652)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;line-height:1.2;margin:0}
+h1{font-size:clamp(32px,5.4vw,52px)}
+h2{font-size:clamp(24px,3.4vw,32px)}
+h3{font-size:18px}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px)}
+.in{max-width:1100px;margin:0 auto}
+.top{background:#1f3a5f;color:#fff}
+.tw{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px}
+.tw>div{flex:1 1 360px}
+.top .sub{font-size:clamp(17px,2.2vw,20px);margin:.5em 0 0;color:#dce8f6;max-width:60ch}
+.top svg{flex:0 1 300px;width:100%;max-width:300px;height:auto}
+@media (max-width:600px){.top svg{max-width:180px;margin:0 auto}}
+.note{font-size:14px;color:#c9d8ea;margin:.8em 0 0}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px max(5vw,16px)}
+.bar .in{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.bar button{flex:none}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
+button:focus-visible,input:focus,textarea:focus{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:var(--bg)}
+button:disabled{opacity:.45;cursor:default}
+.go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.stop{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:700}
+.lead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.lead span{color:var(--sub)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;margin-top:18px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.alt{background:var(--soft)}
+.how ol{margin:.4em 0 0;padding-left:1.4em}.how li{margin:.2em 0}
+.v3{display:grid;gap:10px;margin-top:14px}
+.v3 label{display:block;font-size:14px;font-weight:700;color:var(--main);margin-bottom:3px}
+input[type=text],input[type=number]{width:100%;font:16px/1.5 inherit;font-family:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.meter{text-align:center}
+.big{font-family:"Zen Maru Gothic",sans-serif;font-size:clamp(48px,11vw,84px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--main)}
+.big small{font-size:.38em;margin-left:.15em}
+.msub{color:var(--sub);min-height:1.6em}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
+canvas.g{display:block;width:100%;height:170px;border-radius:10px;background:var(--soft)}
+.vol{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;margin:8px 0}
+.vol i{display:block;height:100%;width:0;background:var(--acc);transition:width .1s}
+video{display:block;width:100%;max-height:180px;object-fit:cover;border-radius:10px;background:#000;margin-bottom:8px}
+.sw{display:inline-block;width:1.2em;height:1.2em;border-radius:50%;vertical-align:-.2em;border:1px solid var(--line);margin-right:.3em}
+.tap{display:flex;align-items:center;justify-content:center;text-align:center;min-height:220px;border-radius:14px;font-family:"Zen Maru Gothic",sans-serif;font-size:clamp(24px,5vw,34px);font-weight:700;color:#fff;background:#4a5a6e;user-select:none;-webkit-user-select:none;touch-action:manipulation;cursor:pointer;margin-bottom:10px;padding:16px}
+.tap.wait{background:#b23a3a}.tap.now{background:#1d7a4c}
+.rec{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:12px}
+.rec>div{flex:1 1 200px}
+.rec label{font-size:14px;font-weight:700;color:var(--main)}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-size:15px}
+th{font-size:13px;color:var(--sub)}
+td:last-child,th:last-child{text-align:right}
+.empty{color:var(--sub);font-size:14px;margin:.6em 0 0}
+.tl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tl button{font-size:14px;min-height:40px}
+.think{margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--soft);border-left:5px solid var(--acc)}
+.think h3{font-size:16px;margin-bottom:4px}
+.think ul{margin:0;padding-left:1.2em}
+.warn{color:var(--acc);font-weight:700}
+footer{color:var(--sub);font-size:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:22px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="in tw">
+<div>
+<h1>ポケット理科室くん</h1>
+<p class="sub">スマホのセンサーが、そのまま実験器具に。「変える／同じにする／測る」を決めてから、測って、記録して、くらべよう。</p>
+<p class="note">スマホで開いてください（ふりこ・角度はパソコンでは動きません）。はじめに「動き」「マイク」「カメラ」の許可を聞かれたら「許可」を押します。音や映像はどこにも送らず、記録はこのブラウザの中だけに残ります。</p>
+</div>
+<svg viewBox="0 0 300 200" role="img" aria-label="グラフが映ったスマホとフラスコの絵">
+<rect x="70" y="14" width="110" height="176" rx="18" fill="#2c5282" stroke="#dce8f6" stroke-width="4"/>
+<rect x="80" y="34" width="90" height="136" rx="6" fill="#0c1522"/>
+<polyline points="84,102 94,80 104,102 114,124 124,102 134,80 144,102 154,124 164,102" fill="none" stroke="#ff9a6a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="84" y1="102" x2="166" y2="102" stroke="#47648a" stroke-width="2"/>
+<rect x="110" y="22" width="30" height="5" rx="2.5" fill="#dce8f6"/>
+<path d="M214 70h28v8l22 74a12 12 0 0 1-11 16h-50a12 12 0 0 1-11-16l22-74z" fill="#dce8f6"/>
+<path d="M199 130h58l7 22a12 12 0 0 1-11 16h-50a12 12 0 0 1-11-16z" fill="#6fd6a0"/>
+<circle cx="218" cy="146" r="5" fill="#fff"/><circle cx="236" cy="154" r="3.5" fill="#fff"/><circle cx="244" cy="120" r="4" fill="#dce8f6"/>
+<circle cx="40" cy="60" r="10" fill="none" stroke="#dce8f6" stroke-width="3"/><path d="M40 70v28M30 104h20" stroke="#dce8f6" stroke-width="3" stroke-linecap="round"/>
+</svg>
+</div></header>
+
+<nav class="bar" aria-label="実験をえらぶ"><div class="in" id="tabs"></div></nav>
+
+<main class="band"><div class="in" id="lab"></div></main>
+
+<footer class="band alt"><div class="in">測った値は、スマホの機種や置き方で変わります。数字の「正しさ」より、条件を変えたときの「ちがい」をくらべるのに使ってください。<br>© 2026 理科室にいるけど</div></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const EXP=[
+ {id:"furiko",name:"ふりこの周期",sensor:"ゆれ（加速度センサー）",unit:"秒",dig:2,
+  how:["スマホをケースごとひもでつるすか、袋に入れてつるす","「測りはじめる」を押してから、小さくゆらす（10度くらいまで）","数回ゆれると、1往復の時間（周期）が出る","ひもの長さだけを変えて、もう一度測る"],
+  v:["ひもの長さ","おもり（スマホ）の重さ・ふれはば","1往復の時間"],
+  think:["ひもの長さを2倍・4倍にすると、周期はどうなる？","ふれはばを大きくしても、周期は変わる？","「ひもの長さ」に長さを入れると、計算で出した予想とくらべられるよ"],
+  extra:'<label for="furiko-L">ひもの長さ（cm、支点からスマホの真ん中まで）</label><input type="number" id="furiko-L" inputmode="decimal" placeholder="例：50">'},
+ {id:"shamen",name:"斜面の角度",sensor:"傾き（加速度センサー）",unit:"度",dig:1,
+  how:["「測りはじめる」を押す","スマホを板や本の上に平らに置く","板の片方を持ち上げて斜面にする","角度が止まったら「記録する」"],
+  v:["持ち上げる高さ（本の冊数など）","板の長さ・置く場所","斜面の角度"],
+  think:["本を1冊ずつ増やすと、角度は同じだけ増える？","ものがすべり出すのは何度から？ 物によってちがう？","机や床は本当に水平？（0度になるか見てみよう）"]},
+ {id:"oto",name:"音の高さと大きさ",sensor:"マイク",unit:"Hz",dig:0,
+  how:["「測りはじめる」を押して、マイクを許可する","音さ・笛・声・弦などの音を、マイクから同じ距離で鳴らす","高さ（Hz＝1秒にふるえる回数）と、ドレミの音名が出る","長さや太さを変えて、もう一度"],
+  v:["弦や管の長さ／たたく強さ","音を出すものとスマホの距離","音の高さ（Hz）・大きさ"],
+  think:["弦を短くすると、高さ（Hz）はどうなる？","強くたたくと、高さは変わる？大きさは？","声の「ア」と「イ」で、同じ高さを出せる？"]},
+ {id:"hikari",name:"光の明るさくらべ",sensor:"カメラ",unit:"",dig:0,
+  how:["「測りはじめる」を押して、カメラを許可する","カメラを光のほうへ向ける（画面いっぱいに同じものが映るように）","明るさ指数（0〜100）が出る。数字はくらべる用","光までの距離や、光を通すもの（紙・色セロハン）を変えて測る"],
+  v:["光源までの距離／光を通すもの","光源・カメラの向き・部屋の明るさ","明るさ指数"],
+  think:["距離を2倍にすると、明るさは半分になる？","紙を1枚・2枚・3枚と重ねると？","カメラは自動で明るさを合わせるので、とても明るい・暗いところは差が小さく出るよ"]},
+ {id:"hanno",name:"反応時間",sensor:"画面タッチ＋時計",unit:"ミリ秒",dig:0,
+  how:["赤い四角をタップして始める","「まだ…」の赤のあいだは待つ","緑の「今！」になったら、すぐにタップ","5回やると平均が出る。手や条件を変えてくらべる"],
+  v:["使う手・目を使うか（音を聞いてなど）","スマホの持ち方・回数（5回）","タップまでの時間（平均）"],
+  think:["利き手と反対の手で、どれくらいちがう？","練習すると速くなる？ どこかで止まる？","1ミリ秒は1000分の1秒。人の反応はおよそ何秒？"]}
+];
+const st={cur:null,run:false,stopFn:null,val:null,hist:[]};
+let toastT;
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),1800)}
+const KEY="pocket-rikashitsu-v1";
+let save={};try{save=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){save={}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
+function data(id){return save[id]||(save[id]={v:null,rows:[]})}
+
+// tabs
+$("#tabs").innerHTML=EXP.map(e=>`<button type="button" data-id="${e.id}" aria-pressed="false">${e.name}</button>`).join("");
+$("#tabs").addEventListener("click",ev=>{const b=ev.target.closest("button");if(b)open(b.dataset.id)});
+
+function open(id){
+ stopRun();
+ const e=EXP.find(x=>x.id===id);st.cur=e;st.val=null;st.hist=[];
+ document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.id===id));
+ const d=data(id);const v=d.v||e.v;
+ const meter=id==="hanno"
+  ?`<div class="tap" id="tap" role="button" tabindex="0">タップしてスタート</div><div class="big" id="big">-<small>${e.unit}</small></div><div class="msub" id="msub">5回の平均を出します</div><div class="ctl"><button type="button" id="reset">はじめから</button></div>`
+  :`${id==="hikari"?'<video id="vid" playsinline muted></video>':""}<div class="big" id="big">-<small>${e.unit}</small></div><div class="msub" id="msub">「測りはじめる」を押してください</div>${id==="oto"?'<div class="vol" aria-hidden="true"><i id="vol"></i></div>':""}<div class="ctl"><button type="button" class="go" id="start">測りはじめる</button>${id==="hikari"?'<button type="button" id="flip">カメラを切りかえ</button>':""}</div>`;
+ $("#lab").innerHTML=`
+ <div class="lead"><h2>${e.name}</h2><span>使うセンサー：${e.sensor}</span></div>
+ <div class="cols">
+  <div>
+   <div class="box meter">${meter}<canvas class="g" id="g" aria-label="測った値のグラフ"></canvas></div>
+   <div class="rec">
+    <div><label for="cond">いまの条件（変えたものの値）</label><input type="text" id="cond" placeholder="${esc(placeholder(id))}"></div>
+    <button type="button" class="go" id="addrec">記録する</button>
+   </div>
+   <div id="tbl"></div>
+  </div>
+  <div>
+   <div class="box how"><h3>やり方</h3><ol>${e.how.map(h=>`<li>${h}</li>`).join("")}</ol></div>
+   <div class="v3">
+    <div><label for="v0">変える（調べたいこと）</label><input type="text" id="v0" value="${esc(v[0])}"></div>
+    <div><label for="v1">同じにする（そろえること）</label><input type="text" id="v1" value="${esc(v[1])}"></div>
+    <div><label for="v2">測る（結果）</label><input type="text" id="v2" value="${esc(v[2])}"></div>
+    ${e.extra?`<div>${e.extra}</div>`:""}
+   </div>
+   <div class="think"><h3>考えてみよう</h3><ul>${e.think.map(t=>`<li>${t}</li>`).join("")}</ul></div>
+  </div>
+ </div>`;
+ ["v0","v1","v2"].forEach((k,i)=>$("#"+k).addEventListener("input",()=>{const dd=data(id);dd.v=[$("#v0").value,$("#v1").value,$("#v2").value];persist()}));
+ if(id==="furiko"){const L=$("#furiko-L");L.value=d.L||"";L.addEventListener("input",()=>{data(id).L=L.value;persist()})}
+ $("#addrec").addEventListener("click",addRec);
+ if(id==="hanno")setupHanno();else $("#start").addEventListener("click",()=>st.run?stopRun():startRun());
+ if(id==="hikari")$("#flip").addEventListener("click",()=>{st.face=st.face==="user"?"environment":"user";if(st.run){stopRun();startRun()}else toast(st.face==="user"?"画面側のカメラにします":"背中側のカメラにします")});
+ renderTbl();draw();
+ history.replaceState(null,"","#"+id);
+}
+function placeholder(id){return{furiko:"例：ひも 50cm",shamen:"例：本 3冊",oto:"例：弦 30cm",hikari:"例：距離 40cm",hanno:"例：利き手"}[id]}
+
+function setBig(v,sub){st.val=v;const e=st.cur;$("#big").innerHTML=(v==null||!isFinite(v)?"-":v.toFixed(e.dig))+`<small>${e.unit}</small>`;if(sub!=null)$("#msub").innerHTML=sub}
+function startRun(){
+ const id=st.cur.id;st.hist=[];
+ const go=()=>{st.run=true;const b=$("#start");if(b){b.textContent="止める";b.className="stop"}};
+ const fail=m=>{$("#msub").innerHTML=`<span class="warn">${m}</span>`;stopRun(true)};
+ if(id==="furiko"||id==="shamen")motionStart(id,go,fail);
+ else if(id==="oto")micStart(go,fail);
+ else if(id==="hikari")camStart(go,fail);
+}
+function stopRun(keepMsg){
+ if(st.stopFn){try{st.stopFn()}catch(e){}st.stopFn=null}
+ st.run=false;const b=$("#start");if(b){b.textContent="測りはじめる";b.className="go"}
+}
+
+// ---- motion ----
+async function motionStart(id,go,fail){
+ if(typeof DeviceMotionEvent==="undefined")return fail("このブラウザでは動きのセンサーが使えません。スマホで開いてください。");
+ if(typeof DeviceMotionEvent.requestPermission==="function"){
+  try{const p=await DeviceMotionEvent.requestPermission();if(p!=="granted")return fail("動きのセンサーが使えません。スマホでは、ページを開き直して「許可」を押してください（パソコンでは動きません）。")}catch(e){return fail("許可の画面が出ませんでした。もう一度「測りはじめる」を押してください。")}
+ }
+ let got=false,buf=[],gx=0,gy=0,gz=0,first=true,last=0;
+ const t0=performance.now();
+ const on=ev=>{
+  const a=ev.accelerationIncludingGravity;if(!a||a.x==null)return;got=true;
+  const t=(performance.now()-t0)/1000;
+  if(id==="shamen"){
+   const k=first?1:.12;first=false;gx+=(a.x-gx)*k;gy+=(a.y-gy)*k;gz+=(a.z-gz)*k;
+   if(t-last>.1){last=t;const ang=Math.atan2(Math.hypot(gx,gy),Math.abs(gz))*180/Math.PI;st.hist.push(ang);if(st.hist.length>150)st.hist.shift();setBig(ang,ang<1?"ほぼ水平です":"止まったら「記録する」");draw()}
+  }else{
+   buf.push([t,a.x,a.y,a.z]);while(buf.length&&t-buf[0][0]>15)buf.shift();
+   if(t-last>.25){last=t;pendulum(buf)}
+  }
+ };
+ window.addEventListener("devicemotion",on);
+ st.stopFn=()=>window.removeEventListener("devicemotion",on);
+ go();
+ $("#msub").textContent=id==="furiko"?"ゆらしてください…":"スマホを置いてください…";
+ setTimeout(()=>{if(st.run&&!got)fail("動きのセンサーが見つかりません（パソコンでは動きません）。スマホで開いてください。")},1800);
+}
+function pendulum(buf){
+ const n=buf.length;if(n<30){return}
+ // 一番大きく変わっている向きを使う
+ let best=1,bs=0,bm=0;
+ for(const ax of[1,2,3]){let m=0;for(const r of buf)m+=r[ax];m/=n;let s=0;for(const r of buf)s+=(r[ax]-m)**2;s=Math.sqrt(s/n);if(s>bs){bs=s;best=ax;bm=m}}
+ const sm=[];for(let i=0;i<n;i++){let s=0,c=0;for(let j=Math.max(0,i-3);j<=Math.min(n-1,i+3);j++){s+=buf[j][best];c++}sm.push(s/c-bm)}
+ st.hist=sm.slice(-240);draw();
+ if(bs<.15){setBig(null,"ゆらしてください…");return}
+ const h=bs*.3,cr=[];let low=false;
+ for(let i=0;i<n;i++){if(sm[i]<-h)low=true;else if(low&&sm[i]>h){low=false;
+  // 0を横切った時刻を内そうで出す
+  let k=i;while(k>0&&sm[k-1]>0)k--;const t=k>0?buf[k-1][0]+(buf[k][0]-buf[k-1][0])*(-sm[k-1])/(sm[k]-sm[k-1]):buf[k][0];cr.push(t)}}
+ const iv=[];for(let i=1;i<cr.length;i++)iv.push(cr[i]-cr[i-1]);
+ const r=iv.slice(-8).filter(x=>x>.2&&x<10);
+ if(r.length<2){setBig(null,"もう少しゆらし続けてください…");return}
+ const sr=[...r].sort((a,b)=>a-b),med=sr[sr.length>>1];
+ const ok=r.filter(x=>Math.abs(x-med)<med*.2);const T=ok.reduce((a,b)=>a+b,0)/ok.length;
+ const L=parseFloat(($("#furiko-L")||{}).value);
+ let sub=`${ok.length}往復の平均`;
+ if(L>0){const p=2*Math.PI*Math.sqrt(L/100/9.8);sub+=`／計算の予想 ${p.toFixed(2)}秒（長さ ${L}cm）`}
+ setBig(T,sub);
+}
+
+// ---- mic ----
+const NOTE=["ド","ド#","レ","レ#","ミ","ファ","ファ#","ソ","ソ#","ラ","ラ#","シ"];
+async function micStart(go,fail){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return fail("このブラウザではマイクが使えません。");
+ let stream,ctx;
+ try{ctx=new (window.AudioContext||window.webkitAudioContext)();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+ catch(e){if(ctx)ctx.close();return fail("マイクが許可されませんでした。ブラウザの設定でマイクを許可してください。")}
+ await ctx.resume();
+ const src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();an.fftSize=4096;src.connect(an);
+ const buf=new Float32Array(an.fftSize);let raf,alive=true,lastP=null;
+ const loop=()=>{if(!alive)return;
+  an.getFloatTimeDomainData(buf);
+  let rms=0;for(const x of buf)rms+=x*x;rms=Math.sqrt(rms/buf.length);
+  const db=20*Math.log10(rms||1e-9);const lv=Math.max(0,Math.min(100,(db+70)*100/70));
+  $("#vol").style.width=lv+"%";
+  const f=rms>.01?pitch(buf,ctx.sampleRate):null;
+  if(f){lastP=f;const m=Math.round(12*Math.log2(f/440))+69;const nm=NOTE[(m%12+12)%12]+"（"+(Math.floor(m/12)-1)+"）";setBig(f,`音名 ${nm}・大きさ ${lv.toFixed(0)}（0〜100）`)}
+  else $("#msub").textContent=`音を出してください・大きさ ${lv.toFixed(0)}（0〜100）`;
+  st.hist.push(f||null);if(st.hist.length>200)st.hist.shift();draw();
+  raf=requestAnimationFrame(loop)};
+ loop();
+ st.stopFn=()=>{alive=false;cancelAnimationFrame(raf);stream.getTracks().forEach(t=>t.stop());ctx.close()};
+ go();
+}
+function pitch(b,sr){
+ // 自己相関で1回ふるえる時間を探す（60〜2000Hz）
+ const n=b.length,minL=Math.floor(sr/2000),maxL=Math.min(Math.floor(sr/60),n>>1);
+ const c=new Float32Array(maxL+2);
+ for(let l=minL;l<=maxL+1;l++){let s=0;for(let i=0;i<n-l;i++)s+=b[i]*b[i+l];c[l]=s}
+ let e0=0;for(let i=0;i<n;i++)e0+=b[i]*b[i];
+ let l=minL;while(l<maxL&&c[l]>c[l+1])l++;
+ let bl=-1,bv=0;for(let k=l;k<=maxL;k++)if(c[k]>bv){bv=c[k];bl=k}
+ if(bl<=minL||bv<e0*.3)return null;
+ // その中で最初に十分高い山を選ぶ（オクターブ低く出るのを防ぐ）
+ for(let k=l;k<=maxL;k++)if(c[k]>bv*.9&&c[k]>=c[k-1]&&c[k]>=c[k+1]){bl=k;break}
+ const a=c[bl-1],m=c[bl],z=c[bl+1],d=a-2*m+z,sh=d?(a-z)/(2*d):0;
+ return sr/(bl+sh);
+}
+
+// ---- camera ----
+async function camStart(go,fail){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return fail("このブラウザではカメラが使えません。");
+ let stream;
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:st.face||"environment",width:{ideal:320},height:{ideal:240}},audio:false})}
+ catch(e){return fail("カメラが許可されませんでした。ブラウザの設定でカメラを許可してください。")}
+ const v=$("#vid");v.srcObject=stream;try{await v.play()}catch(e){}
+ const tr=stream.getVideoTracks()[0];let fixed=false;
+ try{const cp=tr.getCapabilities&&tr.getCapabilities();if(cp&&cp.exposureMode&&cp.exposureMode.includes("manual")){await tr.applyConstraints({advanced:[{exposureMode:"manual"}]});fixed=true}}catch(e){}
+ const cv=document.createElement("canvas");cv.width=48;cv.height=36;const cx=cv.getContext("2d",{willReadFrequently:true});
+ let alive=true,last=0,raf;
+ const loop=t=>{if(!alive)return;
+  if(t-last>150&&v.readyState>=2){last=t;
+   cx.drawImage(v,0,0,48,36);const p=cx.getImageData(0,0,48,36).data;let r=0,g=0,b=0;const N=p.length/4;
+   for(let i=0;i<p.length;i+=4){r+=p[i];g+=p[i+1];b+=p[i+2]}r/=N;g/=N;b/=N;
+   const lum=(.2126*r+.7152*g+.0722*b)/2.55;
+   st.hist.push(lum);if(st.hist.length>200)st.hist.shift();
+   setBig(lum,`<span class="sw" style="background:rgb(${r|0},${g|0},${b|0})"></span>平均の色 R${r|0} G${g|0} B${b|0}${fixed?"・明るさの自動調整：止めた":"・明るさの自動調整：オン（くらべる用）"}`);draw()}
+  raf=requestAnimationFrame(loop)};
+ raf=requestAnimationFrame(loop);
+ st.stopFn=()=>{alive=false;cancelAnimationFrame(raf);stream.getTracks().forEach(t=>t.stop());v.srcObject=null};
+ go();
+}
+
+// ---- reaction ----
+function setupHanno(){
+ const tap=$("#tap");let phase="idle",tm,t0,res=[];
+ const show=()=>{const avg=res.length?res.reduce((a,b)=>a+b,0)/res.length:null;st.hist=res.slice();st.val=avg;
+  $("#big").innerHTML=(avg==null?"-":Math.round(avg))+"<small>ミリ秒</small>";
+  $("#msub").textContent=res.length?`${res.length}回の平均（${res.map(x=>Math.round(x)).join("・")}）`:"5回の平均を出します";draw()};
+ const arm=()=>{phase="wait";tap.className="tap wait";tap.textContent="まだ…";tm=setTimeout(()=>{phase="now";tap.className="tap now";tap.textContent="今！";t0=performance.now()},1500+Math.random()*2500)};
+ const hit=ev=>{ev.preventDefault();
+  if(phase==="idle"||phase==="done"){if(phase==="done")res=[];show();arm()}
+  else if(phase==="wait"){clearTimeout(tm);phase="idle";tap.className="tap";tap.textContent="フライング！ タップしてやり直し"}
+  else if(phase==="now"){const ms=performance.now()-t0;res.push(ms);show();
+   if(res.length>=5){phase="done";tap.className="tap";tap.textContent=`${Math.round(ms)}ミリ秒・5回終わり！「記録する」へ`}
+   else{phase="idle";tap.className="tap";tap.textContent=`${Math.round(ms)}ミリ秒・タップで次へ（${res.length}/5）`}}};
+ tap.addEventListener("pointerdown",hit);
+ tap.addEventListener("keydown",ev=>{if(ev.key===" "||ev.key==="Enter")hit(ev)});
+ $("#reset").addEventListener("click",()=>{clearTimeout(tm);res=[];phase="idle";tap.className="tap";tap.textContent="タップしてスタート";show()});
+ st.stopFn=()=>clearTimeout(tm);
+}
+
+// ---- graph ----
+function draw(){
+ const c=$("#g");if(!c)return;const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
+ c.width=w*dpr;c.height=h*dpr;const g=c.getContext("2d");g.scale(dpr,dpr);
+ const cs=getComputedStyle(document.body),col=cs.getPropertyValue("--acc").trim()||"#d9602a",sub=cs.getPropertyValue("--sub").trim()||"#888";
+ const vals=st.hist.filter(x=>x!=null&&isFinite(x));
+ g.font="12px sans-serif";g.fillStyle=sub;
+ if(!vals.length){g.fillText("ここにグラフが出ます",12,22);return}
+ let mn=Math.min(...vals),mx=Math.max(...vals);
+ const id=st.cur.id;
+ if(id==="hikari"){mn=0;mx=100}else if(id==="shamen"){mn=0;mx=Math.max(10,Math.ceil(mx/10)*10)}else if(id==="hanno"){mn=0;mx=Math.max(400,mx*1.15)}
+ else{const pad=(mx-mn)*.15||1;mn-=pad;mx+=pad}
+ const P=8,X=i=>P+(w-2*P)*(st.hist.length>1?i/(id==="hanno"?Math.max(4,st.hist.length-1):st.hist.length-1):.5),Y=v=>h-P-(h-2*P)*(v-mn)/(mx-mn);
+ g.strokeStyle=sub;g.globalAlpha=.35;g.beginPath();g.moveTo(P,h-P);g.lineTo(w-P,h-P);g.stroke();g.globalAlpha=1;
+ g.fillText(fmt(mx),P+2,14);g.fillText(fmt(mn),P+2,h-P-4);
+ if(id==="hanno"){const bw=(w-2*P)/5-8;st.hist.forEach((v,i)=>{const x=P+i*((w-2*P)/5)+4;g.fillStyle=col;g.fillRect(x,Y(v),bw,h-P-Y(v))});return}
+ g.strokeStyle=col;g.lineWidth=2.5;g.lineJoin="round";g.beginPath();let pen=false;
+ st.hist.forEach((v,i)=>{if(v==null||!isFinite(v)){pen=false;return}const x=X(i),y=Y(v);pen?g.lineTo(x,y):g.moveTo(x,y);pen=true});g.stroke();
+}
+function fmt(v){return Math.abs(v)>=100?v.toFixed(0):v.toFixed(1)}
+window.addEventListener("resize",draw);
+
+// ---- records ----
+function addRec(){
+ const e=st.cur;if(st.val==null||!isFinite(st.val))return toast("まだ値が出ていません");
+ const d=data(e.id);d.rows.push({c:$("#cond").value.trim()||"（未記入）",v:+st.val.toFixed(e.dig),t:new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})});persist();renderTbl();toast("記録しました");
+}
+function renderTbl(){
+ const e=st.cur,d=data(e.id),u=e.unit||"指数";
+ if(!d.rows.length){$("#tbl").innerHTML='<p class="empty">まだ記録はありません。条件を書いて「記録する」を押すと、ここに並びます。</p>';return}
+ $("#tbl").innerHTML=`<table><thead><tr><th>回</th><th>条件</th><th>時刻</th><th>${esc(u)}</th></tr></thead><tbody>${d.rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.c)}</td><td>${r.t}</td><td>${r.v}</td></tr>`).join("")}</tbody></table>
+ <div class="tl"><button type="button" id="copy">表をコピー（スプシに貼れる）</button><button type="button" id="undo">最後の1行を消す</button><button type="button" id="clr">記録をぜんぶ消す</button></div>`;
+ $("#copy").onclick=async()=>{const v=[$("#v0").value,$("#v1").value,$("#v2").value];
+  const txt=`${e.name}\n変える\t${v[0]}\n同じにする\t${v[1]}\n測る\t${v[2]}\n\n回\t条件\t時刻\t${u}\n`+d.rows.map((r,i)=>`${i+1}\t${r.c}\t${r.t}\t${r.v}`).join("\n");
+  try{await navigator.clipboard.writeText(txt);toast("コピーしました")}catch(err){toast("コピーできませんでした")}};
+ $("#undo").onclick=()=>{d.rows.pop();persist();renderTbl()};
+ $("#clr").onclick=()=>{if(confirm(`「${e.name}」の記録をぜんぶ消しますか？`)){d.rows=[];persist();renderTbl()}};
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&st.run)stopRun()});
+open((EXP.find(e=>"#"+e.id===location.hash)||EXP[0]).id);
+</script>
+</body>
+</html>
