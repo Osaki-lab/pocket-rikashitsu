@@ -42,7 +42,7 @@ button:disabled{opacity:.45;cursor:default}
 .how ol{margin:.4em 0 0;padding-left:1.4em}.how li{margin:.2em 0}
 .v3{display:grid;gap:10px;margin-top:14px}
 .v3 label{display:block;font-size:14px;font-weight:700;color:var(--main);margin-bottom:3px}
-input[type=text],input[type=number]{width:100%;font:16px/1.5 inherit;font-family:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+input[type=text],input[type=number]{width:100%;font-size:16px;line-height:1.5;font-family:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .meter{text-align:center}
 .big{font-family:"Zen Maru Gothic",sans-serif;font-size:clamp(48px,11vw,84px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--main)}
 .big small{font-size:.38em;margin-left:.15em}
@@ -117,7 +117,7 @@ const EXP=[
   v:["持ち上げる高さ（本の冊数など）","板の長さ・置く場所","斜面の角度"],
   think:["本を1冊ずつ増やすと、角度は同じだけ増える？","ものがすべり出すのは何度から？ 物によってちがう？","机や床は本当に水平？（0度になるか見てみよう）"]},
  {id:"oto",name:"音の高さと大きさ",sensor:"マイク",unit:"Hz",dig:0,
-  how:["「測りはじめる」を押して、マイクを許可する","音さ・笛・声・弦などの音を、マイクから同じ距離で鳴らす","高さ（Hz＝1秒にふるえる回数）と、ドレミの音名が出る","長さや太さを変えて、もう一度"],
+  how:["「測りはじめる」を押して、マイクを許可する","音さ・笛・声・弦などの音を、マイクから同じ距離で鳴らす","高さ（Hz＝1秒にふるえる回数）と、ドレミの音名が出る（測れるのは60〜2000Hzくらい）","長さや太さを変えて、もう一度"],
   v:["弦や管の長さ／たたく強さ","音を出すものとスマホの距離","音の高さ（Hz）・大きさ"],
   think:["弦を短くすると、高さ（Hz）はどうなる？","強くたたくと、高さは変わる？大きさは？","声の「ア」と「イ」で、同じ高さを出せる？"]},
  {id:"hikari",name:"光の明るさくらべ",sensor:"カメラ",unit:"",dig:0,
@@ -126,10 +126,10 @@ const EXP=[
   think:["距離を2倍にすると、明るさは半分になる？","紙を1枚・2枚・3枚と重ねると？","カメラは自動で明るさを合わせるので、とても明るい・暗いところは差が小さく出るよ"]},
  {id:"hanno",name:"反応時間",sensor:"画面タッチ＋時計",unit:"ミリ秒",dig:0,
   how:["赤い四角をタップして始める","「まだ…」の赤のあいだは待つ","緑の「今！」になったら、すぐにタップ","5回やると平均が出る。手や条件を変えてくらべる"],
-  v:["使う手・目を使うか（音を聞いてなど）","スマホの持ち方・回数（5回）","タップまでの時間（平均）"],
+  v:["使う手（右手・左手など）","スマホの持ち方・回数（5回）","タップまでの時間（平均）"],
   think:["利き手と反対の手で、どれくらいちがう？","練習すると速くなる？ どこかで止まる？","1ミリ秒は1000分の1秒。人の反応はおよそ何秒？"]}
 ];
-const st={cur:null,run:false,stopFn:null,val:null,hist:[]};
+const st={cur:null,run:false,pending:false,gen:0,stopFn:null,val:null,hist:[]};
 let toastT;
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),1800)}
 const KEY="pocket-rikashitsu-v1";
@@ -183,16 +183,20 @@ function placeholder(id){return{furiko:"例：ひも 50cm",shamen:"例：本 3�
 
 function setBig(v,sub){st.val=v;const e=st.cur;$("#big").innerHTML=(v==null||!isFinite(v)?"-":v.toFixed(e.dig))+`<small>${e.unit}</small>`;if(sub!=null)$("#msub").innerHTML=sub}
 function startRun(){
+ if(st.pending)return;
  const id=st.cur.id;st.hist=[];
- const go=()=>{st.run=true;const b=$("#start");if(b){b.textContent="止める";b.className="stop"}};
- const fail=m=>{$("#msub").innerHTML=`<span class="warn">${m}</span>`;stopRun(true)};
+ st.pending=true;const gen=st.gen,sb=$("#start");if(sb)sb.disabled=true;
+ const go=()=>{
+  if(gen!==st.gen){if(st.stopFn){st.stopFn();st.stopFn=null}return} // 許可を待つ間に切りかえた
+  st.pending=false;st.run=true;const b=$("#start");if(b){b.disabled=false;b.textContent="止める";b.className="stop"}};
+ const fail=m=>{if(gen!==st.gen)return;$("#msub").innerHTML=`<span class="warn">${m}</span>`;stopRun(true)};
  if(id==="furiko"||id==="shamen")motionStart(id,go,fail);
  else if(id==="oto")micStart(go,fail);
  else if(id==="hikari")camStart(go,fail);
 }
 function stopRun(keepMsg){
  if(st.stopFn){try{st.stopFn()}catch(e){}st.stopFn=null}
- st.run=false;const b=$("#start");if(b){b.textContent="測りはじめる";b.className="go"}
+ st.gen++;st.pending=false;st.run=false;const b=$("#start");if(b){b.disabled=false;b.textContent="測りはじめる";b.className="go"}
 }
 
 // ---- motion ----
@@ -250,10 +254,11 @@ function pendulum(buf,gyro){
 const NOTE=["ド","ド#","レ","レ#","ミ","ファ","ファ#","ソ","ソ#","ラ","ラ#","シ"];
 async function micStart(go,fail){
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return fail("このブラウザではマイクが使えません。");
- let stream,ctx;
+ let stream,ctx;const gen=st.gen;
  try{ctx=new (window.AudioContext||window.webkitAudioContext)();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
  catch(e){if(ctx)ctx.close();return fail("マイクが許可されませんでした。ブラウザの設定でマイクを許可してください。")}
  await ctx.resume();
+ if(gen!==st.gen){stream.getTracks().forEach(t=>t.stop());ctx.close();return}
  const src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();an.fftSize=4096;src.connect(an);
  const buf=new Float32Array(an.fftSize);let raf,alive=true,lastP=null;
  const loop=()=>{if(!alive)return;
@@ -262,9 +267,10 @@ async function micStart(go,fail){
   const db=20*Math.log10(rms||1e-9);const lv=Math.max(0,Math.min(100,(db+70)*100/70));
   $("#vol").style.width=lv+"%";
   const f=rms>.01?pitch(buf,ctx.sampleRate):null;
-  if(f){lastP=f;const m=Math.round(12*Math.log2(f/440))+69;const nm=NOTE[(m%12+12)%12]+"（"+(Math.floor(m/12)-1)+"）";setBig(f,`音名 ${nm}・大きさ ${lv.toFixed(0)}（0〜100）`)}
+  if(f<0){setBig(null,"音が高すぎて測れません（測れるのは60〜2000Hzくらい）")}
+  else if(f){lastP=f;const m=Math.round(12*Math.log2(f/440))+69;const nm=NOTE[(m%12+12)%12]+"（"+(Math.floor(m/12)-1)+"）";setBig(f,`音名 ${nm}・大きさ ${lv.toFixed(0)}（0〜100）`)}
   else $("#msub").textContent=`音を出してください・大きさ ${lv.toFixed(0)}（0〜100）`;
-  st.hist.push(f||null);if(st.hist.length>200)st.hist.shift();draw();
+  st.hist.push(f>0?f:null);if(st.hist.length>200)st.hist.shift();draw();
   raf=requestAnimationFrame(loop)};
  loop();
  st.stopFn=()=>{alive=false;cancelAnimationFrame(raf);stream.getTracks().forEach(t=>t.stop());ctx.close()};
@@ -274,8 +280,11 @@ function pitch(b,sr){
  // 自己相関で1回ふるえる時間を探す（60〜2000Hz）
  const n=b.length,minL=Math.floor(sr/2000),maxL=Math.min(Math.floor(sr/60),n>>1);
  const c=new Float32Array(maxL+2);
- for(let l=minL;l<=maxL+1;l++){let s=0;for(let i=0;i<n-l;i++)s+=b[i]*b[i+l];c[l]=s}
+ for(let l=1;l<=maxL+1;l++){let s=0;for(let i=0;i<n-l;i++)s+=b[i]*b[i+l];c[l]=s}
  let e0=0;for(let i=0;i<n;i++)e0+=b[i]*b[i];
+ // 2000Hzより高い音は、別の値を出さずに -1 を返す
+ let h=1;while(h<minL&&c[h]>e0*.5)h++;
+ for(;h<=minL;h++)if(c[h]>e0*.8&&c[h]>=c[h-1]&&c[h]>=c[h+1]){const d=c[h-1]-2*c[h]+c[h+1];if(sr/(h+(d?(c[h-1]-c[h+1])/(2*d):0))>2005)return -1}
  let l=minL;while(l<maxL&&c[l]>c[l+1])l++;
  let bl=-1,bv=0;for(let k=l;k<=maxL;k++)if(c[k]>bv){bv=c[k];bl=k}
  if(bl<=minL||bv<e0*.3)return null;
@@ -288,12 +297,15 @@ function pitch(b,sr){
 // ---- camera ----
 async function camStart(go,fail){
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return fail("このブラウザではカメラが使えません。");
- let stream;
+ let stream;const gen=st.gen;
  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:st.face||"environment",width:{ideal:320},height:{ideal:240}},audio:false})}
  catch(e){return fail("カメラが許可されませんでした。ブラウザの設定でカメラを許可してください。")}
+ const stale=()=>{if(gen===st.gen)return false;stream.getTracks().forEach(t=>t.stop());return true};
+ if(stale())return;
  const v=$("#vid");v.srcObject=stream;try{await v.play()}catch(e){}
  const tr=stream.getVideoTracks()[0];let fixed=false;
  try{const cp=tr.getCapabilities&&tr.getCapabilities();if(cp&&cp.exposureMode&&cp.exposureMode.includes("manual")){await tr.applyConstraints({advanced:[{exposureMode:"manual"}]});fixed=true}}catch(e){}
+ if(stale())return;
  const cv=document.createElement("canvas");cv.width=48;cv.height=36;const cx=cv.getContext("2d",{willReadFrequently:true});
  let alive=true,last=0,raf;
  const loop=t=>{if(!alive)return;
@@ -326,6 +338,7 @@ function setupHanno(){
  tap.addEventListener("keydown",ev=>{if(ev.key===" "||ev.key==="Enter")hit(ev)});
  $("#reset").addEventListener("click",()=>{clearTimeout(tm);res=[];phase="idle";tap.className="tap";tap.textContent="タップしてスタート";show()});
  st.stopFn=()=>clearTimeout(tm);
+ st.hannoHide=()=>{if(phase==="wait"||phase==="now"){clearTimeout(tm);phase="idle";tap.className="tap";tap.textContent="画面がかくれたので中止。タップでやり直し"}};
 }
 
 // ---- graph ----
@@ -366,7 +379,7 @@ function renderTbl(){
  $("#undo").onclick=()=>{d.rows.pop();persist();renderTbl()};
  $("#clr").onclick=()=>{if(confirm(`「${e.name}」の記録をぜんぶ消しますか？`)){d.rows=[];persist();renderTbl()}};
 }
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&st.run)stopRun()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)return;if(st.run)stopRun();if(st.cur.id==="hanno")st.hannoHide()});
 open((EXP.find(e=>"#"+e.id===location.hash)||EXP[0]).id);
 </script>
 </body>
