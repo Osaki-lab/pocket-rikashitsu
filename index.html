@@ -202,7 +202,7 @@ async function motionStart(id,go,fail){
   try{const p=await DeviceMotionEvent.requestPermission();if(p!=="granted")return fail("動きのセンサーが使えません。スマホでは、ページを開き直して「許可」を押してください（パソコンでは動きません）。")}catch(e){return fail("許可の画面が出ませんでした。もう一度「測りはじめる」を押してください。")}
  }
  let got=false,buf=[],gx=0,gy=0,gz=0,first=true,last=0;
- const t0=performance.now();
+ const t0=performance.now();let useGyro=null;
  const on=ev=>{
   const a=ev.accelerationIncludingGravity;if(!a||a.x==null)return;got=true;
   const t=(performance.now()-t0)/1000;
@@ -210,8 +210,11 @@ async function motionStart(id,go,fail){
    const k=first?1:.12;first=false;gx+=(a.x-gx)*k;gy+=(a.y-gy)*k;gz+=(a.z-gz)*k;
    if(t-last>.1){last=t;const ang=Math.atan2(Math.hypot(gx,gy),Math.abs(gz))*180/Math.PI;st.hist.push(ang);if(st.hist.length>150)st.hist.shift();setBig(ang,ang<1?"ほぼ水平です":"止まったら「記録する」");draw()}
   }else{
-   buf.push([t,a.x,a.y,a.z]);while(buf.length&&t-buf[0][0]>15)buf.shift();
-   if(t-last>.25){last=t;pendulum(buf)}
+   // 回る速さ（ジャイロ）は1往復で1回ゆれる。加速度は1往復で2回ゆれるので、ジャイロがあればそちらを使う
+   const r=ev.rotationRate,gy=!!r&&r.alpha!=null&&r.beta!=null&&r.gamma!=null;
+   if(gy!==useGyro){useGyro=gy;buf.length=0}
+   buf.push(gy?[t,r.alpha,r.beta,r.gamma]:[t,a.x,a.y,a.z]);while(buf.length&&t-buf[0][0]>15)buf.shift();
+   if(t-last>.25){last=t;pendulum(buf,gy)}
   }
  };
  window.addEventListener("devicemotion",on);
@@ -220,14 +223,14 @@ async function motionStart(id,go,fail){
  $("#msub").textContent=id==="furiko"?"ゆらしてください…":"スマホを置いてください…";
  setTimeout(()=>{if(st.run&&!got)fail("動きのセンサーが見つかりません（パソコンでは動きません）。スマホで開いてください。")},1800);
 }
-function pendulum(buf){
+function pendulum(buf,gyro){
  const n=buf.length;if(n<30){return}
  // 一番大きく変わっている向きを使う
  let best=1,bs=0,bm=0;
  for(const ax of[1,2,3]){let m=0;for(const r of buf)m+=r[ax];m/=n;let s=0;for(const r of buf)s+=(r[ax]-m)**2;s=Math.sqrt(s/n);if(s>bs){bs=s;best=ax;bm=m}}
  const sm=[];for(let i=0;i<n;i++){let s=0,c=0;for(let j=Math.max(0,i-3);j<=Math.min(n-1,i+3);j++){s+=buf[j][best];c++}sm.push(s/c-bm)}
  st.hist=sm.slice(-240);draw();
- if(bs<.15){setBig(null,"ゆらしてください…");return}
+ if(bs<(gyro?3:.15)){setBig(null,"ゆらしてください…");return}
  const h=bs*.3,cr=[];let low=false;
  for(let i=0;i<n;i++){if(sm[i]<-h)low=true;else if(low&&sm[i]>h){low=false;
   // 0を横切った時刻を内そうで出す
@@ -236,7 +239,7 @@ function pendulum(buf){
  const r=iv.slice(-8).filter(x=>x>.2&&x<10);
  if(r.length<2){setBig(null,"もう少しゆらし続けてください…");return}
  const sr=[...r].sort((a,b)=>a-b),med=sr[sr.length>>1];
- const ok=r.filter(x=>Math.abs(x-med)<med*.2);const T=ok.reduce((a,b)=>a+b,0)/ok.length;
+ const ok=r.filter(x=>Math.abs(x-med)<med*.2);const T=ok.reduce((a,b)=>a+b,0)/ok.length*(!gyro&&Math.abs(bm)>6?2:1); // 重力の向きの加速度は1往復で2回ゆれるので2倍
  const L=parseFloat(($("#furiko-L")||{}).value);
  let sub=`${ok.length}往復の平均`;
  if(L>0){const p=2*Math.PI*Math.sqrt(L/100/9.8);sub+=`／計算の予想 ${p.toFixed(2)}秒（長さ ${L}cm）`}
